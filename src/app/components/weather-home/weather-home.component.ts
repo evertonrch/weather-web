@@ -1,4 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+
+
+
+import { Subject, takeUntil } from 'rxjs';
 import { Weather } from 'src/app/models/weather';
 import { WeatherService } from 'src/app/services/weather.service';
 
@@ -6,30 +11,44 @@ import { WeatherService } from 'src/app/services/weather.service';
   selector: 'app-weather-home',
   templateUrl: './weather-home.component.html',
 })
-export class WeatherHomeComponent implements OnInit {
+export class WeatherHomeComponent implements OnInit, OnDestroy {
 
-  private initialCity = "Brasilia";
+  private readonly destroy$: Subject<void> = new Subject();
+  initialCity = "Brasilia";
   private weather!: Weather;
+
+  searchIcon = faMagnifyingGlass
 
   constructor(
     private weatherService: WeatherService
   ) {}
 
   ngOnInit(): void {
-    window.navigator.geolocation.getCurrentPosition((position) => {
-      console.log(position.coords)
-      this.getWeatherByCoords(position.coords.latitude, position.coords.longitude)
-    })
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const {latitude, longitude, accuracy} = position.coords
+        console.log(latitude, longitude, accuracy)
+        this.getWeatherByCoords(latitude, longitude)
+      },
+      (error) => alert(error.message),
+      {
+        enableHighAccuracy: true
+      }
+    )
+  }
+
+  public onSubmit(): void {
+    this.getWeatherData(this.initialCity)
+    this.initialCity = ""
   }
 
   public getWeatherData(cityName: string): void {
-    // pegar dinamicamente pela lat e long: &query=40.7831,-73.9712"
     this.weatherService.getWeatherData(cityName)
       .subscribe({
         next: response => {
           if (response) {
             this.weather = response
-            console.log(this.weather.current.temperature)
+            console.log(this.weather)
           }
         },
         error: (error: Error) => alert(error.message)
@@ -38,11 +57,17 @@ export class WeatherHomeComponent implements OnInit {
 
   public getWeatherByCoords(lat: number, lon: number): void {
     this.weatherService.getWeatherByCoords(lat, lon)
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: response => {
-          console.log(response.location.region)
+          console.log(response)
         },
         error: error => alert(error.message)
       })
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next()
+    this.destroy$.complete()
   }
 }
