@@ -35,12 +35,7 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
 
   public getWeatherData(cityName: string): void {
 
-    if (this.hasText(cityName)) {
-      alert("insira uma localidade valida")
-      return
-    }
-
-    if(this.isNumber(cityName)) {
+    if (this.hasText(cityName) || this.isNumber(cityName)) {
       alert("insira uma localidade valida")
       return
     }
