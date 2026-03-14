@@ -1,4 +1,4 @@
-export interface Weather {
+export interface WeatherStackApi {
   current: {
     humidity: number,
     is_day: string,

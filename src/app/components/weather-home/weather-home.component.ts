@@ -2,9 +2,8 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 
 
-
 import { Subject, takeUntil } from 'rxjs';
-import { Weather } from 'src/app/models/weather';
+import { WeatherApi } from 'src/app/models/weather-api';
 import { WeatherService } from 'src/app/services/weather.service';
 
 @Component({
@@ -15,7 +14,7 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
 
   private readonly destroy$: Subject<void> = new Subject();
   initialCity = "Brasilia";
-  private weather!: Weather;
+  weatherData!: WeatherApi;
 
   searchIcon = faMagnifyingGlass
 
@@ -24,17 +23,7 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const {latitude, longitude, accuracy} = position.coords
-        console.log(latitude, longitude, accuracy)
-        this.getWeatherByCoords(latitude, longitude)
-      },
-      (error) => alert(error.message),
-      {
-        enableHighAccuracy: true
-      }
-    )
+    this.getWeatherData(this.initialCity)
   }
 
   public onSubmit(): void {
@@ -44,11 +33,12 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
 
   public getWeatherData(cityName: string): void {
     this.weatherService.getWeatherData(cityName)
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: response => {
           if (response) {
-            this.weather = response
-            console.log(this.weather)
+            console.log(response)
+            this.weatherData = response
           }
         },
         error: (error: Error) => alert(error.message)
@@ -57,13 +47,25 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
 
   public getWeatherByCoords(lat: number, lon: number): void {
     this.weatherService.getWeatherByCoords(lat, lon)
-      .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: response => {
           console.log(response)
         },
         error: error => alert(error.message)
       })
+  }
+
+  private processCoords(): void {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const {latitude, longitude} = position.coords
+        this.getWeatherByCoords(latitude, longitude)
+      },
+      (error) => alert(error.message),
+      {
+        enableHighAccuracy: true
+      }
+    )
   }
 
   ngOnDestroy(): void {
