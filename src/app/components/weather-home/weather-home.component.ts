@@ -1,9 +1,11 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 
 
 import { Subject, takeUntil } from 'rxjs';
 import { WeatherApi } from 'src/app/models/weather-api';
+import { WeatherAPIService } from 'src/app/services/weather.api.service';
 import { WeatherService } from 'src/app/services/weather.service';
 
 @Component({
@@ -18,9 +20,9 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
 
   searchIcon = faMagnifyingGlass
 
-  constructor(
-    private weatherService: WeatherService
-  ) {}
+  weatherService: WeatherService = inject(WeatherAPIService);
+
+  constructor() {}
 
   ngOnInit(): void {
     this.getWeatherData(this.initialCity)
@@ -41,7 +43,24 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
             this.weatherData = response
           }
         },
-        error: (error: Error) => alert(error.message)
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse) {
+            switch(error.status) {
+              case 400:
+                alert(`o local pesquisado esta incorreto, tente novamente.`)
+                break;
+              case 500:
+                alert(`Erro interno: ${error.message}`)
+                break;
+              default:
+                alert(error.message)
+            }
+          } else if(error instanceof Error) {
+            alert(error.message)
+          } else {
+            alert("error desconhecido")
+          }
+        }
       })
   }
 
@@ -56,6 +75,11 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
   }
 
   private processCoords(): void {
+    if(!navigator.geolocation) {
+      alert("o browser nao suporta geolocalizacao")
+      return
+    }
+
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const {latitude, longitude} = position.coords
