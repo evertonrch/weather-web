@@ -34,6 +34,17 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
   }
 
   public getWeatherData(cityName: string): void {
+
+    if (this.hasText(cityName)) {
+      alert("insira uma localidade valida")
+      return
+    }
+
+    if(this.isNumber(cityName)) {
+      alert("insira uma localidade valida")
+      return
+    }
+
     this.weatherService.getWeatherData(cityName)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -72,6 +83,14 @@ export class WeatherHomeComponent implements OnInit, OnDestroy {
         },
         error: error => alert(error.message)
       })
+  }
+
+  private hasText(text: string): boolean {
+    return !text || text.trim().length === 0;
+  }
+
+  private isNumber(text: string): boolean {
+    return /^\d+$/.test(text);
   }
 
   private processCoords(): void {
